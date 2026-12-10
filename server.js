@@ -9,6 +9,11 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Enable error reporting for debugging
+process.on('uncaughtException', (err) => {
+    console.error('Uncaught Exception:', err);
+});
+
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
@@ -111,7 +116,7 @@ app.get('/api/projects', (req, res) => {
 app.post('/api/projects', (req, res) => {
     try {
         const { name, url, max_depth = 2, max_pages = 25 } = req.body;
-        if (!url) return res.status(400).json({ error: 'URL required' });
+        if (!url) return res.status(400).json({ success: false, error: 'URL required' });
 
         const id = 'proj_' + Date.now();
         const projDir = path.join(PROJECTS_DIR, id);
@@ -200,7 +205,7 @@ function renderLayout(title, currentPath, content) {
 
         <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto text-sm">
             ${navItems.map(item => {
-                const active = currentPath === item.href;
+                const active = currentPath === item.href || (currentPath === '/index.php' && item.href === '/');
                 return `<a href="${item.href}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition-all ${active ? 'bg-cyan-600 text-white shadow-lg shadow-cyan-600/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">${item.label}</a>`;
             }).join('')}
         </nav>
@@ -230,7 +235,7 @@ function renderLayout(title, currentPath, content) {
 </html>`;
 }
 
-app.get('/', (req, res) => {
+function handleDashboard(req, res) {
     let projects = [];
     try {
         if (fs.existsSync(PROJECTS_DIR)) {
@@ -268,8 +273,11 @@ app.get('/', (req, res) => {
             projects.map(p => `<div class="p-3 bg-slate-950 rounded-xl mb-2 flex justify-between items-center"><span class="font-medium text-white">${p.name}</span><span class="text-cyan-400 text-xs">${p.url}</span></div>`).join('')}
         </div>
     `;
-    res.send(renderLayout('Dashboard', '/', content));
-});
+    res.send(renderLayout('Dashboard', req.path, content));
+}
+
+app.get('/', handleDashboard);
+app.get('/index.php', handleDashboard);
 
 app.get('/projects/create.php', (req, res) => {
     const content = `
