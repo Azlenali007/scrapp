@@ -1,0 +1,21 @@
+# OmniScrape cPanel Apache Configuration
+
+Options -Indexes
+ServerSignature Off
+
+# Protect sensitive storage and configuration files
+<DirectoryMatch "^.*/(storage|config|logs)/.*$">
+    Require all denied
+</DirectoryMatch>
+
+<FilesMatch "^.*\.(json|log|env)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Prevent direct access to private directories
+    RewriteRule ^(storage|config|logs)/ - [F,L]
+</IfModule>

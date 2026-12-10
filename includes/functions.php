@@ -1,6 +1,6 @@
 <?php
 /**
- * Core Helper Functions for OmniScrape (Single-User Tool)
+ * Core Helper Functions for OmniScrape (cPanel Shared Hosting compatible)
  */
 
 require_once __DIR__ . '/../config/paths.php';
@@ -13,7 +13,14 @@ function log_activity($action, $details) {
         'action' => $action,
         'details' => $details
     ];
-    @file_put_contents($logFile, json_encode($entry) . PHP_EOL, FILE_APPEND);
+    $fp = fopen($logFile, 'a');
+    if ($fp) {
+        if (flock($fp, LOCK_EX)) {
+            fwrite($fp, json_encode($entry) . PHP_EOL);
+            flock($fp, LOCK_UN);
+        }
+        fclose($fp);
+    }
 }
 
 function json_response($data, $status = 200) {
@@ -21,6 +28,19 @@ function json_response($data, $status = 200) {
     http_response_code($status);
     echo json_encode($data);
     exit;
+}
+
+function safe_write_json($filePath, $data) {
+    $fp = fopen($filePath, 'w');
+    if ($fp) {
+        if (flock($fp, LOCK_EX)) {
+            fwrite($fp, json_encode($data, JSON_PRETTY_PRINT));
+            flock($fp, LOCK_UN);
+        }
+        fclose($fp);
+        return true;
+    }
+    return false;
 }
 
 function get_all_projects() {
